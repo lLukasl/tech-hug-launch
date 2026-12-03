@@ -1,6 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, Printer } from "lucide-react";
+import { Download, Loader2, Printer, Share2 } from "lucide-react";
+import { toast } from "sonner";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Toaster } from "@/components/ui/sonner";
+import { downloadFile, elementToPdf, sharePdf } from "@/lib/os-pdf";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { formatBRL } from "@/lib/products";
@@ -25,6 +31,10 @@ export const Route = createFileRoute("/comprovante/$id")({
 
 function Receipt() {
   const { id } = Route.useParams();
+  const docRef = useRef<HTMLDivElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [cli, setCli] = useState({ nome: "", telefone: "", doc: "" });
+  const [loaded, setLoaded] = useState(false);
   const { data: s, isLoading } = useQuery({
     queryKey: ["receipt", id],
     queryFn: async () => {
@@ -33,6 +43,13 @@ function Receipt() {
       return data;
     },
   });
+
+  useEffect(() => {
+    if (s && !loaded) {
+      setCli({ nome: s.cliente_nome ?? "", telefone: s.cliente_telefone ?? "", doc: "" });
+      setLoaded(true);
+    }
+  }, [s, loaded]);
 
   if (isLoading) return <Loader2 className="mx-auto mt-20 h-6 w-6 animate-spin text-primary" />;
   if (!s)
@@ -50,11 +67,49 @@ function Receipt() {
   const subtotal = saleItemsTotal(itens);
   const desconto = Math.max(0, Math.round((subtotal - Number(s.total)) * 100) / 100);
 
+  const msg = [
+    `Olá, ${cli.nome || "cliente"}! Tudo bem?`,
+    `Segue o comprovante da sua compra #${s.numero} na Clínica Cell${unit ? ` — ${unit.name}` : ""}.`,
+    `Total: ${formatBRL(Number(s.total))}`,
+    unit ? `Qualquer dúvida, fale com a gente: ${unit.phone}` : "",
+  ].filter(Boolean).join("\n");
+
+  const gerar = async (modo: "share" | "download") => {
+    if (!docRef.current) return;
+    if (modo === "share" && cli.telefone.replace(/\D/g, "").length < 10) return toast.error("Preencha um telefone válido do cliente para enviar no WhatsApp.");
+    setBusy(true);
+    try {
+      const file = await elementToPdf(docRef.current, `Comprovante-${s.numero}.pdf`);
+      if (modo === "download") return downloadFile(file);
+      const r = await sharePdf(file, msg, cli.telefone);
+      if (r === "downloaded") toast.success("PDF baixado e conversa aberta. Anexe o arquivo na conversa.", { duration: 10000 });
+    } catch (e) {
+      toast.error("Não foi possível gerar o PDF: " + (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const set = (k: keyof typeof cli, v: string) => setCli((p) => ({ ...p, [k]: v }));
+
   return (
-    <div className="mx-auto max-w-3xl bg-background p-6 text-sm text-foreground print:p-0">
-      <div className="mb-4 flex justify-end print:hidden">
-        <Button onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" /> Salvar PDF</Button>
+    <div className="mx-auto max-w-3xl p-4 text-sm text-foreground sm:p-6 print:p-0">
+      <Toaster />
+      <div className="mb-4 space-y-4 rounded-lg border border-border p-4 print:hidden">
+        <h2 className="font-semibold">Dados do cliente (opcionais)</h2>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="space-y-1"><Label htmlFor="c-nome">Nome</Label><Input id="c-nome" value={cli.nome} onChange={(e) => set("nome", e.target.value)} /></div>
+          <div className="space-y-1"><Label htmlFor="c-tel">Telefone</Label><Input id="c-tel" inputMode="tel" value={cli.telefone} onChange={(e) => set("telefone", e.target.value)} /></div>
+          <div className="space-y-1"><Label htmlFor="c-doc">CPF ou CNPJ</Label><Input id="c-doc" inputMode="numeric" value={cli.doc} onChange={(e) => set("doc", e.target.value)} /></div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={busy} className="bg-cta text-cta-foreground hover:bg-cta/90" onClick={() => gerar("share")}>
+            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Share2 className="mr-2 h-4 w-4" />} Enviar PDF no WhatsApp
+          </Button>
+          <Button disabled={busy} variant="outline" onClick={() => gerar("download")}><Download className="mr-2 h-4 w-4" /> Baixar PDF</Button>
+          <Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" /> Imprimir</Button>
+        </div>
       </div>
+      <div ref={docRef} className="bg-background p-4">
       <header className="flex items-center gap-4 border-b border-border pb-4">
         <img src="/clinica-cell-logo.jpeg" alt="Clínica Cell" className="h-16 w-16" />
         <div className="flex-1">
@@ -68,8 +123,9 @@ function Receipt() {
       </header>
 
       <section className="grid grid-cols-2 gap-2 border-b border-border py-4">
-        <div><span className="text-muted-foreground">Cliente: </span><span className="font-medium">{s.cliente_nome || "—"}</span></div>
-        <div><span className="text-muted-foreground">Telefone: </span><span className="font-medium">{s.cliente_telefone || "—"}</span></div>
+        <div><span className="text-muted-foreground">Cliente: </span><span className="font-medium">{cli.nome || "—"}</span></div>
+        {cli.telefone && <div><span className="text-muted-foreground">Telefone: </span><span className="font-medium">{cli.telefone}</span></div>}
+        {cli.doc && <div><span className="text-muted-foreground">CPF/CNPJ: </span><span className="font-medium">{cli.doc}</span></div>}
       </section>
 
       <section className="py-4">
@@ -109,6 +165,7 @@ function Receipt() {
       <p className="border-t border-border pt-4 text-xs text-muted-foreground">
         Comprovante simples de compra, sem valor fiscal. Obrigado pela preferência!
       </p>
+      </div>
     </div>
   );
 }
