@@ -1,3 +1,4 @@
+import { signProductPhotos } from "@/lib/photos.functions";
 import { supabase } from "@/integrations/supabase/client";
 
 export type Categoria = "celular" | "acessorio";
@@ -104,10 +105,8 @@ export async function fetchProducts(): Promise<ProductWithUrls[]> {
   const paths = products.flatMap((p) => p.fotos);
   const urlMap = new Map<string, string>();
   if (paths.length) {
-    const { data: signed } = await supabase.storage
-      .from(PHOTO_BUCKET)
-      .createSignedUrls(paths, 60 * 60 * 24);
-    signed?.forEach((s) => s.path && s.signedUrl && urlMap.set(s.path, s.signedUrl));
+    const signed = await signProductPhotos({ data: { paths } });
+    signed.forEach((s) => urlMap.set(s.path, s.signedUrl));
   }
   return products.map((p) => ({
     ...p,
