@@ -33,7 +33,7 @@ function Receipt() {
   const { id } = Route.useParams();
   const docRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
-  const [cli, setCli] = useState({ nome: "", telefone: "", doc: "" });
+  const [cli, setCli] = useState({ nome: "", telefone: "", doc: "", data: "", cnpj: "" });
   const [loaded, setLoaded] = useState(false);
   const { data: s, isLoading } = useQuery({
     queryKey: ["receipt", id],
@@ -46,7 +46,7 @@ function Receipt() {
 
   useEffect(() => {
     if (s && !loaded) {
-      setCli({ nome: s.cliente_nome ?? "", telefone: s.cliente_telefone ?? "", doc: "" });
+      setCli({ nome: s.cliente_nome ?? "", telefone: s.cliente_telefone ?? "", doc: "", data: toLocalInput(s.created_at), cnpj: unitById(s.loja)?.cnpj ?? "" });
       setLoaded(true);
     }
   }, [s, loaded]);
@@ -99,7 +99,9 @@ function Receipt() {
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1"><Label htmlFor="c-nome">Nome</Label><Input id="c-nome" value={cli.nome} onChange={(e) => set("nome", e.target.value)} /></div>
           <div className="space-y-1"><Label htmlFor="c-tel">Telefone</Label><Input id="c-tel" inputMode="tel" value={cli.telefone} onChange={(e) => set("telefone", e.target.value)} /></div>
-          <div className="space-y-1"><Label htmlFor="c-doc">CPF ou CNPJ</Label><Input id="c-doc" inputMode="numeric" value={cli.doc} onChange={(e) => set("doc", e.target.value)} /></div>
+          <div className="space-y-1"><Label htmlFor="c-doc">CPF ou CNPJ</Label><Input id="c-doc" inputMode="numeric" value={cli.doc} onChange={(e) => set("doc", maskDoc(e.target.value))} /></div>
+          <div className="space-y-1"><Label htmlFor="c-data">Data da venda</Label><Input id="c-data" type="datetime-local" value={cli.data} onChange={(e) => set("data", e.target.value)} /></div>
+          <div className="space-y-1"><Label htmlFor="c-cnpj">CNPJ da loja</Label><Input id="c-cnpj" inputMode="numeric" placeholder="00.000.000/0000-00" value={cli.cnpj} onChange={(e) => set("cnpj", maskDoc(e.target.value))} /></div>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button disabled={busy} className="bg-cta text-cta-foreground hover:bg-cta/90" onClick={() => gerar("share")}>
@@ -114,11 +116,12 @@ function Receipt() {
         <img src="/clinica-cell-logo.jpeg" alt="Clínica Cell" className="h-16 w-16" />
         <div className="flex-1">
           <h1 className="text-xl font-bold">Clínica Cell</h1>
-          <p className="text-muted-foreground">{unit?.name} · {unit?.phone}</p>
+          <p className="text-muted-foreground">{unit?.razaoSocial ? `${unit.razaoSocial} · ` : ""}{unit?.name} · {unit?.phone}</p>
+          {cli.cnpj && <p className="text-muted-foreground">CNPJ: {cli.cnpj}</p>}
         </div>
         <div className="text-right">
           <p className="text-lg font-bold">Comprovante #{s.numero}</p>
-          <p>{new Date(s.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</p>
+          <p>{new Date(cli.data || s.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</p>
         </div>
       </header>
 
@@ -168,4 +171,18 @@ function Receipt() {
       </div>
     </div>
   );
+}
+
+function toLocalInput(iso: string) {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** Máscara padrão: CPF 000.000.000-00 ou CNPJ 00.000.000/0000-00. */
+function maskDoc(v: string) {
+  const d = v.replace(/\D/g, "").slice(0, 14);
+  if (d.length <= 11)
+    return d.replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+  return d.replace(/^(\d{2})(\d)/, "$1.$2").replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d)/, ".$1/$2").replace(/(\d{4})(\d)/, "$1-$2");
 }

@@ -5,6 +5,9 @@ export type Unit = {
   phone: string;
   hours: string;
   whatsapp: string;
+  /** CNPJ da loja (formato 00.000.000/0000-00); vazio até ser informado. */
+  cnpj?: string;
+  razaoSocial?: string;
 };
 
 const HOURS = "Seg a Sex: 8h–18h · Sáb: 8h–16h";
