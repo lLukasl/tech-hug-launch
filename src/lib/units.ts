@@ -38,6 +38,7 @@ export const units: Unit[] = [
     phone: "(61) 99334-9700",
     hours: HOURS,
     whatsapp: toWa("61993349700"),
+    cnpj: "44.307.128/0001-78",
   },
   {
     id: "ponte-alta-norte",
