@@ -29,6 +29,7 @@ export type Database = {
           status: string
           troco_inicial: number
         }
+        ComputedFields: never
         Insert: {
           aberto_em?: string
           aberto_por?: string | null
@@ -69,6 +70,7 @@ export type Database = {
           session_id: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           criado_por: string
@@ -114,6 +116,7 @@ export type Database = {
           preco: number
           status: string
         }
+        ComputedFields: never
         Insert: {
           armazenamento?: string | null
           bateria?: number | null
@@ -155,11 +158,11 @@ export type Database = {
           created_at: string
           descricao: string
           id: string
-          itens: Json
+          itens: NonNullable<Json>
           loja: string
           numero: number
           origem: string
-          pagamentos: Json
+          pagamentos: NonNullable<Json>
           product_id: string | null
           service_order_id: string | null
           session_id: string
@@ -167,17 +170,18 @@ export type Database = {
           vendedor_email: string | null
           vendedor_id: string
         }
+        ComputedFields: never
         Insert: {
           cliente_nome?: string | null
           cliente_telefone?: string | null
           created_at?: string
           descricao: string
           id?: string
-          itens?: Json
+          itens?: NonNullable<Json>
           loja: string
           numero?: number
           origem?: string
-          pagamentos?: Json
+          pagamentos?: NonNullable<Json>
           product_id?: string | null
           service_order_id?: string | null
           session_id: string
@@ -191,11 +195,11 @@ export type Database = {
           created_at?: string
           descricao?: string
           id?: string
-          itens?: Json
+          itens?: NonNullable<Json>
           loja?: string
           numero?: number
           origem?: string
-          pagamentos?: Json
+          pagamentos?: NonNullable<Json>
           product_id?: string | null
           service_order_id?: string | null
           session_id?: string
@@ -232,9 +236,9 @@ export type Database = {
           defeito: string | null
           estado_entrada: string
           garantia_dias: number
-          historico_tecnico: Json
+          historico_tecnico: NonNullable<Json>
           id: string
-          itens: Json
+          itens: NonNullable<Json>
           localizacao: string
           loja: string
           marca: string | null
@@ -253,6 +257,7 @@ export type Database = {
           termos_garantia: string | null
           tipo_aparelho: string
         }
+        ComputedFields: never
         Insert: {
           assinatura_cliente?: string | null
           assinatura_loja?: string | null
@@ -271,9 +276,9 @@ export type Database = {
           defeito?: string | null
           estado_entrada?: string
           garantia_dias?: number
-          historico_tecnico?: Json
+          historico_tecnico?: NonNullable<Json>
           id?: string
-          itens?: Json
+          itens?: NonNullable<Json>
           localizacao?: string
           loja: string
           marca?: string | null
@@ -310,9 +315,9 @@ export type Database = {
           defeito?: string | null
           estado_entrada?: string
           garantia_dias?: number
-          historico_tecnico?: Json
+          historico_tecnico?: NonNullable<Json>
           id?: string
-          itens?: Json
+          itens?: NonNullable<Json>
           localizacao?: string
           loja?: string
           marca?: string | null
@@ -344,6 +349,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
