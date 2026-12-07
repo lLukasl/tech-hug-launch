@@ -113,8 +113,10 @@ export function ServiceOrders({ userId, email, userLoja, userLojas, isGlobal, is
                 <select
                   className="col-span-2 h-9 w-full rounded-md border border-input bg-background px-2 text-sm sm:col-span-3 lg:w-auto"
                   value={o.status}
-                  onChange={(e) => setStatus(o.id, e.target.value as OsStatus)}
-                  disabled={o.status === "cancelada"}
+                  onChange={(e) => {
+                    if (o.status === "cancelada" && !confirm(`Reativar a OS #${o.numero}? Ela sairá da lista de canceladas.`)) return;
+                    setStatus(o.id, e.target.value as OsStatus);
+                  }}
                 >
                   {OS_STATUS.map((s) => (
                     <option key={s.value} value={s.value}>{s.label}</option>
