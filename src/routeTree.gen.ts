@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as EncarteDigitalRouteImport } from './routes/encarte-digital'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ComprovanteIdRouteImport } from './routes/comprovante.$id'
 import { Route as GarantiaIdRouteImport } from './routes/garantia.$id'
 import { Route as OsIdRouteImport } from './routes/os.$id'
@@ -29,6 +30,11 @@ const AdminRoute = AdminRouteImport.update({
 const EncarteDigitalRoute = EncarteDigitalRouteImport.update({
   id: '/encarte-digital',
   path: '/encarte-digital',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ComprovanteIdRoute = ComprovanteIdRouteImport.update({
@@ -51,6 +57,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/encarte-digital': typeof EncarteDigitalRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/comprovante/$id': typeof ComprovanteIdRoute
   '/garantia/$id': typeof GarantiaIdRoute
   '/os/$id': typeof OsIdRoute
@@ -59,6 +66,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/encarte-digital': typeof EncarteDigitalRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/comprovante/$id': typeof ComprovanteIdRoute
   '/garantia/$id': typeof GarantiaIdRoute
   '/os/$id': typeof OsIdRoute
@@ -68,6 +76,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/encarte-digital': typeof EncarteDigitalRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/comprovante/$id': typeof ComprovanteIdRoute
   '/garantia/$id': typeof GarantiaIdRoute
   '/os/$id': typeof OsIdRoute
@@ -78,6 +87,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/encarte-digital'
+    | '/reset-password'
     | '/comprovante/$id'
     | '/garantia/$id'
     | '/os/$id'
@@ -86,6 +96,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/encarte-digital'
+    | '/reset-password'
     | '/comprovante/$id'
     | '/garantia/$id'
     | '/os/$id'
@@ -94,6 +105,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/encarte-digital'
+    | '/reset-password'
     | '/comprovante/$id'
     | '/garantia/$id'
     | '/os/$id'
@@ -103,6 +115,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   EncarteDigitalRoute: typeof EncarteDigitalRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   ComprovanteIdRoute: typeof ComprovanteIdRoute
   GarantiaIdRoute: typeof GarantiaIdRoute
   OsIdRoute: typeof OsIdRoute
@@ -129,6 +142,13 @@ declare module '@tanstack/react-router' {
       path: '/encarte-digital'
       fullPath: '/encarte-digital'
       preLoaderRoute: typeof EncarteDigitalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/comprovante/$id': {
@@ -159,6 +179,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   EncarteDigitalRoute: EncarteDigitalRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   ComprovanteIdRoute: ComprovanteIdRoute,
   GarantiaIdRoute: GarantiaIdRoute,
   OsIdRoute: OsIdRoute,

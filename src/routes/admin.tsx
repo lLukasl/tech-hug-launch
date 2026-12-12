@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, LogOut, Plus, Pencil, Trash2, Users } from "lucide-react";
+import { KeyRound, Loader2, LogOut, Plus, Pencil, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,8 @@ import { Sales } from "@/components/admin/Sales";
 import { Finance } from "@/components/admin/Finance";
 import { units } from "@/lib/units";
 import { Docs } from "@/components/admin/Docs";
+import { ForgotPasswordDialog, MemberPasswordDialog } from "@/components/admin/PasswordDialogs";
+import { canResetMemberPassword } from "@/lib/passwords";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   PHOTO_BUCKET,
@@ -187,6 +189,7 @@ function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false);
   const checkSuper = useServerFn(hasSuperadmin);
   const bootstrap = useServerFn(bootstrapSuperadmin);
   const { data: sa } = useQuery({ queryKey: ["has-superadmin"], queryFn: () => checkSuper() });
@@ -244,7 +247,9 @@ function LoginForm() {
           {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {isSetup ? "Criar e entrar" : "Entrar"}
         </Button>
+        {!isSetup && <Button type="button" variant="link" className="w-full" disabled={busy} onClick={() => setForgot(true)}>Esqueci minha senha</Button>}
       </form>
+      {forgot && <ForgotPasswordDialog initialEmail={email} onClose={() => setForgot(false)} />}
     </div>
   );
 }
@@ -398,6 +403,7 @@ function TeamManager({ selfId, isSuper }: { selfId: string; isSuper: boolean }) 
   const remove = useServerFn(deleteMember);
   const changeLoja = useServerFn(setMemberLoja);
   const [removing, setRemoving] = useState<{ user_id: string; email: string | null } | null>(null);
+  const [resetting, setResetting] = useState<{ user_id: string; email: string | null } | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [newRole, setNewRole] = useState<"member" | "gerente" | "supervisor">("member");
@@ -448,6 +454,12 @@ function TeamManager({ selfId, isSuper }: { selfId: string; isSuper: boolean }) 
                 {(m.lojas?.length ? m.lojas : m.loja ? [m.loja] : []).map((l) => ` · ${units.find((u) => u.id === l)?.shortName ?? l}`).join("")}
               </p>
             </div>
+            {canResetMemberPassword(isSuper ? "superadmin" : "supervisor", m.role, true) && (
+              <Button size="icon" variant="ghost" aria-label={`Redefinir senha de ${m.email ?? "membro"}`} title="Redefinir senha"
+                onClick={() => setResetting({ user_id: m.user_id, email: m.email })}>
+                <KeyRound className="h-4 w-4" />
+              </Button>
+            )}
             {m.user_id !== selfId && m.role !== "superadmin" && (isSuper || m.role !== "supervisor") && (
               <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                 {m.role === "member" && (
@@ -526,6 +538,7 @@ function TeamManager({ selfId, isSuper }: { selfId: string; isSuper: boolean }) 
           </li>
         ))}
       </ul>
+      {resetting && <MemberPasswordDialog userId={resetting.user_id} email={resetting.email} onClose={() => setResetting(null)} />}
       <form onSubmit={add} className="space-y-3 border-t border-border pt-4">
         <p className="text-sm font-semibold">Adicionar conta</p>
         {isSuper && (

@@ -1,11 +1,28 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { canResetMemberPassword, newPasswordSchema } from "./passwords";
 
 const credsSchema = z.object({
   email: z.string().trim().email().max(255),
   password: z.string().min(8).max(72),
 });
+
+export const resetMemberPassword = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ userId: z.string().uuid(), password: newPasswordSchema }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: actor, error: actorError } = await context.supabase.from("user_roles")
+      .select("role, active").eq("user_id", context.userId).maybeSingle();
+    if (actorError || !actor?.active || !["superadmin", "supervisor"].includes(actor.role)) throw new Error("Acesso negado.");
+    const { data: target, error: targetError } = await context.supabase.from("user_roles")
+      .select("role").eq("user_id", data.userId).maybeSingle();
+    if (targetError || !target || !canResetMemberPassword(actor.role, target.role, actor.active)) throw new Error("Você não pode redefinir a senha desta conta.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(data.userId, { password: data.password });
+    if (error) throw new Error("Não foi possível redefinir a senha. Use uma senha diferente e tente novamente.");
+    return { ok: true };
+  });
 
 /** Cria o superadmin inicial. Só funciona enquanto nenhum superadmin existir. */
 export const bootstrapSuperadmin = createServerFn({ method: "POST" })
