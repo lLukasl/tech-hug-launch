@@ -1,7 +1,7 @@
 # Roadmap
-- [ ] Redefinir senhas na Equipe com autorização por cargo
-- [ ] Recuperação por e-mail e página para definir nova senha
-- [ ] Verificar permissões, formulários e recuperação
+- [x] Redefinir senhas na Equipe com autorização por cargo
+- [x] Recuperação por e-mail e página para definir nova senha
+- [x] Verificar permissões, formulários, novo login e rejeição de links inválidos
 - [x] Admin: equipe sem limite de membros
 - [x] Aba Ordens de Serviço
 - [x] Impressão/PDF da OS
