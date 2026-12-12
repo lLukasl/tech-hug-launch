@@ -19,7 +19,7 @@ export function MemberPasswordDialog({ userId, email, onClose }: { userId: strin
   return <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
     <DialogContent className="max-h-[90dvh] overflow-y-auto">
       <DialogHeader><DialogTitle>Redefinir senha</DialogTitle>
-        <DialogDescription className="break-all">Conta: {email}. A senha anterior será substituída; os registros permanecem intactos.</DialogDescription></DialogHeader>
+        <DialogDescription className="break-all">Conta: {email}. A nova senha vale imediatamente, sem envio de e-mail; os registros permanecem intactos.</DialogDescription></DialogHeader>
       <form className="space-y-5" onSubmit={async (e) => {
         e.preventDefault();
         try {
