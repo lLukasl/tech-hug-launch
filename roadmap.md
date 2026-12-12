@@ -1,5 +1,6 @@
 # Roadmap
 - [x] Redefinir senhas na Equipe com autorização por cargo
+- [x] Supervisor Geral redefinir senha de outros supervisores, exceto Superadmin
 - [x] Recuperação por e-mail e página para definir nova senha
 - [x] Verificar permissões, formulários, novo login e rejeição de links inválidos
 - [x] Admin: equipe sem limite de membros

@@ -5,7 +5,7 @@ export const newPasswordSchema = z.string().min(8, "A senha deve ter ao menos 8 
 export function canResetMemberPassword(actorRole: string, targetRole: string, active: boolean) {
   if (!active) return false;
   if (actorRole === "superadmin") return ["superadmin", "supervisor", "gerente", "member"].includes(targetRole);
-  return actorRole === "supervisor" && ["gerente", "member"].includes(targetRole);
+  return actorRole === "supervisor" && ["supervisor", "gerente", "member"].includes(targetRole);
 }
 
 export function validatePasswords(password: string, confirmation: string) {
