@@ -385,6 +385,7 @@ export type Database = {
         Args: { _loja: string; _user_id: string }
         Returns: boolean
       }
+      dashboard_label: { Args: { v: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -395,6 +396,16 @@ export type Database = {
       is_global: { Args: { _user_id: string }; Returns: boolean }
       is_manager: { Args: { _user_id: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
+      manager_dashboard: {
+        Args: {
+          p_end: string
+          p_loja?: string
+          p_service?: string
+          p_start: string
+          p_status?: string
+        }
+        Returns: Json
+      }
       session_totals: { Args: { _session_id: string }; Returns: Json }
       user_has_loja: {
         Args: { _loja: string; _user_id: string }

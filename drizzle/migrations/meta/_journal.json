@@ -92,6 +92,13 @@
       "when": 1796739973786,
       "tag": "0012_restrict_public_products_read",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797529890213,
+      "tag": "0013_manager_dashboard_aggregates",
+      "breakpoints": true
     }
   ]
 }

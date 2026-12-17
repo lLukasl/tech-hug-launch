@@ -15,3 +15,5 @@
 - [x] Bancada de placa: localização, status, histórico técnico, laudo no WhatsApp, alerta de parado
 - [x] Triagem de placa no balcão na abertura da OS + lista responsiva em celular/tablet
 - [x] Documentação (Ajuda) por cargo, incluindo bancada, triagem e desconto
+- [x] Dashboard gerencial com agregações completas e filtro dinâmico de serviços
+- [x] Testar gráficos, filtros e restrição de acesso/lojas

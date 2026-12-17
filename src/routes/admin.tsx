@@ -25,6 +25,7 @@ import { ProductForm } from "@/components/admin/ProductForm";
 import { ServiceOrders, OsAudit } from "@/components/admin/ServiceOrders";
 import { Sales } from "@/components/admin/Sales";
 import { Finance } from "@/components/admin/Finance";
+import { Indicators } from "@/components/admin/Indicators";
 import { units } from "@/lib/units";
 import { Docs } from "@/components/admin/Docs";
 import { ForgotPasswordDialog, MemberPasswordDialog } from "@/components/admin/PasswordDialogs";
@@ -51,6 +52,12 @@ const logo = "/clinica-cell-logo.jpeg";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
+  validateSearch: (search: Record<string, unknown>): { indMonth?: string; indLoja?: string; indService?: string; indStatus?: string } => ({
+    ...(typeof search["indMonth"] === "string" ? { indMonth: search["indMonth"] } : {}),
+    ...(typeof search["indLoja"] === "string" ? { indLoja: search["indLoja"] } : {}),
+    ...(typeof search["indService"] === "string" ? { indService: search["indService"] } : {}),
+    ...(typeof search["indStatus"] === "string" ? { indStatus: search["indStatus"] } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Área administrativa — Clínica Cell" },
@@ -134,6 +141,7 @@ function AdminPage() {
               <TabsTrigger value="produtos">Produtos</TabsTrigger>
               <TabsTrigger value="os">Ordens de Serviço</TabsTrigger>
               <TabsTrigger value="vendas">Vendas</TabsTrigger>
+              {state.role !== "member" && <TabsTrigger value="indicadores">Dashboard</TabsTrigger>}
               {state.role !== "member" && <TabsTrigger value="financeiro">Financeiro</TabsTrigger>}
               {state.role !== "member" && <TabsTrigger value="auditoria">Auditoria</TabsTrigger>}
               <TabsTrigger value="ajuda">Ajuda</TabsTrigger>
@@ -162,6 +170,9 @@ function AdminPage() {
                 userLoja={state.loja} userLojas={state.lojas}
               />
             </TabsContent>
+            {state.role !== "member" && <TabsContent value="indicadores">
+              <Indicators userId={state.userId} isGlobal={state.role === "superadmin" || state.role === "supervisor"} lojas={Array.from(new Set([...state.lojas, ...(state.loja ? [state.loja] : [])]))} />
+            </TabsContent>}
             {state.role !== "member" && (
               <TabsContent value="financeiro">
                 <Finance
