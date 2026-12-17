@@ -99,6 +99,13 @@
       "when": 1797529890213,
       "tag": "0013_manager_dashboard_aggregates",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797530083506,
+      "tag": "0014_dashboard_group_equivalent_models",
+      "breakpoints": true
     }
   ]
 }
