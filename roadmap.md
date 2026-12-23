@@ -17,3 +17,6 @@
 - [x] Documentação (Ajuda) por cargo, incluindo bancada, triagem e desconto
 - [x] Dashboard gerencial com agregações completas e filtro dinâmico de serviços
 - [x] Testar gráficos, filtros e restrição de acesso/lojas
+
+- [x] Permitir abertura retroativa e anotações do caixa com lançamentos na data escolhida
+- [x] Verificar permissões, relatórios e fluxo de caixa retroativo

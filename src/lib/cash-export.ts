@@ -14,6 +14,7 @@ export function buildCashCsv(opts: {
   esperado: number;
   dinheiroContado: number | null;
   status: string;
+  observacoes?: string | null;
   sales: { created_at: string; vendedor_email: string | null; descricao: string; pagamentos: { forma: string; valor: number }[]; total: number }[];
   withdrawals: { created_at: string; criado_por_email: string | null; valor: number; motivo: string }[];
   formaLabel: (f: string) => string;
@@ -26,6 +27,7 @@ export function buildCashCsv(opts: {
     ["Data", opts.data],
     ["Loja", opts.loja],
     ["Status", opts.status],
+    ["Anotações", opts.observacoes ?? ""],
     ["Troco inicial (R$)", brl(opts.trocoInicial)],
     [],
     ["Resumo por forma de pagamento", "Valor (R$)"],

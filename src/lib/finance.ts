@@ -24,6 +24,14 @@ export const cashDiff = (contado: number, esperado: number) => r2(contado - espe
 export const todaySP = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 
+export function canOpenCashDate(date: string, today: string, isManager: boolean) {
+  return isManager && /^\d{4}-\d{2}-\d{2}$/.test(date)
+    && !Number.isNaN(Date.parse(`${date}T12:00:00Z`)) && date <= today;
+}
+
+export const validOpeningCash = (value: string) =>
+  value.trim() !== "" && Number.isFinite(Number(value)) && Number(value) >= 0;
+
 export type Periodo = "dia" | "semana" | "mes";
 /** Intervalo [início, fim] (YYYY-MM-DD) do período que contém `hoje`. Semana começa na segunda. */
 export function periodRange(periodo: Periodo, hoje: string): [string, string] {

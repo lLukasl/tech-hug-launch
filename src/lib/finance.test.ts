@@ -1,5 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { cashDiff, expectedCash, pagamentosTotal } from "./finance";
+import { canOpenCashDate, validOpeningCash } from "./finance";
+
+describe("caixa retroativo", () => {
+  it("gerência pode abrir dias anteriores ou hoje, mas não datas futuras", () => {
+    expect(canOpenCashDate("2026-11-30", "2026-12-23", true)).toBe(true);
+    expect(canOpenCashDate("2026-12-23", "2026-12-23", true)).toBe(true);
+    expect(canOpenCashDate("2026-12-24", "2026-12-23", true)).toBe(false);
+    expect(canOpenCashDate("", "2026-12-23", true)).toBe(false);
+  });
+  it("vendedores não podem abrir caixas", () => {
+    expect(canOpenCashDate("2026-11-30", "2026-12-23", false)).toBe(false);
+    expect(canOpenCashDate("2026-12-23", "2026-12-23", false)).toBe(false);
+  });
+  it("exige troco digitado, aceita zero e rejeita valor negativo ou inválido", () => {
+    expect(validOpeningCash("0")).toBe(true);
+    expect(validOpeningCash("100.50")).toBe(true);
+    for (const value of ["", " ", "-1", "NaN", "Infinity"]) expect(validOpeningCash(value)).toBe(false);
+  });
+});
 
 describe("finance", () => {
   it("soma pagamentos divididos", () => {

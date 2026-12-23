@@ -1,5 +1,5 @@
 import { maskPhone } from "@/lib/service-orders";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, FileText, ShieldCheck, Loader2, Lock, Plus, Trash2, Unlock } from "lucide-react";
 import { buildCashCsv, downloadCsv } from "@/lib/cash-export";
@@ -25,6 +25,8 @@ import {
   type Pagamento,
   type SaleItem,
   saleHasDevice,
+  canOpenCashDate,
+  validOpeningCash,
 } from "@/lib/finance";
 
 type Totals = { credito: number; debito: number; pix: number; dinheiro: number; vendas: number; sangrias: number };
@@ -40,7 +42,7 @@ export function Finance({ userId, email, isManager, isGlobal, userLoja, userLoja
   const lojaUnits = isGlobal ? units : units.filter((u) => (userLojas?.length ? userLojas : [userLoja]).includes(u.id));
   const [loja, setLoja] = useState(isGlobal ? units[0].id : (userLoja ?? units[0].id));
   const [data, setData] = useState(todaySP());
-  const isToday = data === todaySP();
+  const canOpen = canOpenCashDate(data, todaySP(), isManager);
   const key = ["cash", loja, data];
 
   const { data: session, isLoading } = useQuery({
@@ -78,8 +80,8 @@ export function Finance({ userId, email, isManager, isGlobal, userLoja, userLoja
         </div>
         {isManager && (
           <div className="space-y-1">
-            <Label>Data</Label>
-            <Input type="date" value={data} onChange={(e) => setData(e.target.value)} />
+            <Label htmlFor="cash-date">Data</Label>
+            <Input id="cash-date" type="date" max={todaySP()} value={data} onChange={(e) => setData(e.target.value)} />
           </div>
         )}
       </div>
@@ -87,28 +89,30 @@ export function Finance({ userId, email, isManager, isGlobal, userLoja, userLoja
       {isLoading ? (
         <Loader2 className="mx-auto h-6 w-6 animate-spin text-primary" />
       ) : !session ? (
-        isToday ? (
-          <OpenCash loja={loja} userId={userId} onDone={refresh} />
+        canOpen ? (
+          <OpenCash key={`${loja}-${data}`} loja={loja} data={data} userId={userId} onDone={refresh} />
         ) : (
           <p className="text-muted-foreground">Nenhum caixa aberto nesta data.</p>
         )
       ) : (
-        <SessionView session={session} userId={userId} email={email} isManager={isManager} onChange={refresh} />
+        <SessionView key={session.id} session={session} userId={userId} email={email} isManager={isManager} onChange={refresh} />
       )}
     </div>
   );
 }
 
-export function OpenCash({ loja, userId, onDone }: { loja: string; userId: string; onDone: () => void }) {
+export function OpenCash({ loja, data = todaySP(), userId, onDone }: { loja: string; data?: string; userId: string; onDone: () => void }) {
   const [troco, setTroco] = useState("");
+  const [obs, setObs] = useState("");
   const [busy, setBusy] = useState(false);
-  const valido = troco.trim() !== "" && Number.isFinite(Number(troco)) && Number(troco) >= 0;
+  const valido = validOpeningCash(troco);
   const open = async () => {
     if (!valido) return toast.error("Digite o troco inicial (use 0 se o caixa estiver vazio).");
+    if (!canOpenCashDate(data, todaySP(), true)) return toast.error("Selecione uma data válida, até hoje.");
     setBusy(true);
     const { error } = await supabase
       .from("cash_sessions")
-      .insert({ loja, data: todaySP(), troco_inicial: Number(troco), aberto_por: userId });
+      .insert({ loja, data, troco_inicial: Number(troco), aberto_por: userId, observacoes: obs.trim() || null });
     setBusy(false);
     if (error) return toast.error(error.message);
     toast.success("Caixa aberto.");
@@ -116,10 +120,13 @@ export function OpenCash({ loja, userId, onDone }: { loja: string; userId: strin
   };
   return (
     <div className="max-w-sm space-y-3 rounded-xl border border-border bg-card p-5 shadow-card">
-      <p className="font-semibold">Caixa de hoje ainda não foi aberto</p>
-      <Label>Troco inicial (R$) *</Label>
-      <Input type="number" step="0.01" min="0" placeholder="Ex.: 0 se estiver vazio" value={troco} onChange={(e) => setTroco(e.target.value)} />
+      <p className="font-semibold">{data === todaySP() ? "Caixa de hoje ainda não foi aberto" : `Caixa de ${data.split("-").reverse().join("/")} ainda não foi aberto`}</p>
+      {data !== todaySP() && <p className="text-sm text-muted-foreground">Abertura retroativa: os lançamentos serão contabilizados na data selecionada.</p>}
+      <Label htmlFor="cash-opening-amount">Troco inicial (R$) *</Label>
+      <Input id="cash-opening-amount" type="number" step="0.01" min="0" placeholder="Ex.: 0 se estiver vazio" value={troco} onChange={(e) => setTroco(e.target.value)} />
       {!valido && <p className="text-xs text-muted-foreground">Obrigatório. Digite 0 se o caixa estiver vazio.</p>}
+      <Label htmlFor="cash-opening-notes">Anotações do caixa (opcional)</Label>
+      <Input id="cash-opening-notes" value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Motivo da abertura ou observações" />
       <Button className="w-full" onClick={open} disabled={busy || !valido}>
         <Unlock className="mr-2 h-4 w-4" /> Abrir caixa
       </Button>
@@ -129,6 +136,7 @@ export function OpenCash({ loja, userId, onDone }: { loja: string; userId: strin
 
 export type Session = {
   id: string;
+  data?: string;
   loja: string;
   troco_inicial: number;
   aberto_em?: string;
@@ -197,22 +205,24 @@ function SessionView({ session, userId, email, isManager, onChange }: { session:
     if (!totals) return;
     const lojaName = units.find((u) => u.id === session.loja)?.name ?? session.loja;
     const csv = buildCashCsv({
-      data: new Date(session.aberto_em ?? Date.now()).toLocaleDateString("pt-BR"),
+      data: session.data ? session.data.split("-").reverse().join("/") : new Date(session.aberto_em ?? Date.now()).toLocaleDateString("pt-BR"),
       loja: lojaName,
       trocoInicial: Number(session.troco_inicial),
       totals,
       esperado,
       dinheiroContado: session.dinheiro_contado == null ? null : Number(session.dinheiro_contado),
       status: open ? "Aberto" : "Fechado",
+      observacoes: session.observacoes,
       sales: (sales ?? []).map((s) => ({ ...s, pagamentos: s.pagamentos as Pagamento[], total: Number(s.total) })),
       withdrawals: (withdrawals ?? []).map((w) => ({ ...w, valor: Number(w.valor) })),
       formaLabel,
     });
-    downloadCsv(csv, `caixa-${session.loja}-${(session.aberto_em ?? new Date().toISOString()).slice(0, 10)}.csv`);
+    downloadCsv(csv, `caixa-${session.loja}-${session.data ?? (session.aberto_em ?? new Date().toISOString()).slice(0, 10)}.csv`);
   };
 
   return (
     <div className="space-y-6">
+      {isManager && <CashNotes session={session} onDone={onChange} />}
       <div className="flex flex-wrap items-center gap-3">
         <span className={`rounded-full px-3 py-1 text-xs font-bold ${open ? "bg-cta text-cta-foreground" : "bg-muted text-muted-foreground"}`}>
           {open ? "CAIXA ABERTO" : "CAIXA FECHADO"}
@@ -692,9 +702,46 @@ function WithdrawalForm({ sessionId, userId, email, onDone }: { sessionId: strin
   );
 }
 
+function CashNotes({ session, onDone }: { session: Session; onDone: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [notes, setNotes] = useState(session.observacoes ?? "");
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    try {
+      const { error } = await supabase.from("cash_sessions").update({ observacoes: notes.trim() || null }).eq("id", session.id);
+      if (error) throw error;
+      toast.success("Anotações salvas.");
+      setEditing(false);
+      onDone();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível salvar as anotações.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="space-y-3 rounded-xl border border-border bg-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold">Anotações do caixa</h2>
+        {!editing && <Button size="sm" variant="outline" onClick={() => { setNotes(session.observacoes ?? ""); setEditing(true); }}>Editar anotações</Button>}
+      </div>
+      {editing ? <>
+        <Label htmlFor="cash-notes">Observações</Label>
+        <textarea id="cash-notes" className="min-h-24 w-full rounded-md border border-input bg-background p-3 text-sm" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={save} disabled={busy}>Salvar anotações</Button>
+          <Button variant="outline" disabled={busy} onClick={() => setEditing(false)}>Cancelar</Button>
+        </div>
+      </> : <p className="whitespace-pre-wrap text-sm text-muted-foreground">{session.observacoes || "Nenhuma anotação registrada."}</p>}
+    </section>
+  );
+}
+
 function CloseCash({ session, userId, esperado, onDone }: { session: Session; userId: string; esperado: number; onDone: () => void }) {
   const [contado, setContado] = useState("");
-  const [obs, setObs] = useState("");
+  const [obs, setObs] = useState(session.observacoes ?? "");
+  useEffect(() => setObs(session.observacoes ?? ""), [session.observacoes]);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const diff = contado === "" ? null : cashDiff(Number(contado), esperado);
