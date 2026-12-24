@@ -26,3 +26,6 @@
 
 - [x] Programar pedidos de peças e consultar histórico diário por loja
 - [x] Testar datas, preservação do histórico e filtros diários
+
+- [x] Corrigir o fluxo de voz e organizar os itens após dois segundos de pausa
+- [x] Testar encerramento, mensagens de erro e revisão automática no navegador com reconhecimento simulado

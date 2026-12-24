@@ -32,7 +32,16 @@ export function PartsRequests({ userId, isGlobal, isManager, lojas }: { userId: 
   const [draft, setDraft] = useState<PartDraft[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [supplier, setSupplier] = useState("");
-  const voice = usePartsVoice((transcript) => setText((prev) => prev ? `${prev}\n${transcript}` : transcript));
+  function organize(value: string) {
+    const parsed = parseParts(value);
+    if (parsed.length > 50) { toast.error("Divida a lista em até 50 itens por pedido."); setDraft([]); return; }
+    setDraft(parsed);
+  }
+  const voice = usePartsVoice((transcript) => {
+    const combined = text ? `${text}\n${transcript}` : transcript;
+    setText(combined);
+    organize(combined);
+  });
   const list = useServerFn(listPartRequests);
   const demand = useServerFn(getPartsDemand);
   const save = useServerFn(savePartRequests);
@@ -69,9 +78,10 @@ export function PartsRequests({ userId, isGlobal, isManager, lojas }: { userId: 
       <div className="max-w-sm space-y-2"><Label htmlFor="parts-store">Loja do pedido</Label><select id="parts-store" className={selectClass} value={loja} onChange={(e) => setLoja(e.target.value)}>{allowed.map((u) => <option key={u.id} value={u.id}>{u.shortName}</option>)}</select></div>
       <div className="space-y-2"><Label htmlFor="parts-schedule">Programar pedido para</Label><div className="flex flex-wrap gap-2"><Input id="parts-schedule" type="date" min={todaySP()} value={schedule} className="max-w-xs" onChange={(e) => setSchedule(e.target.value)} /><Button variant="outline" onClick={() => setSchedule(todaySP())}>Hoje</Button><Button variant="outline" onClick={() => setSchedule(nextPartDay(todaySP()))}>Amanhã</Button></div><p className="text-xs text-muted-foreground">Pode registrar no fim do expediente e programar para o próximo dia. A data real da solicitação fica preservada.</p></div>
       <div className="space-y-2"><Label htmlFor="parts-text">Fale ou digite as peças</Label><Textarea id="parts-text" value={text} onChange={(e) => setText(e.target.value)} maxLength={8000} placeholder="Duas telas iPhone 11, uma bateria Moto G8 e um conector A10s" /></div>
-      <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={!voice.supported || saving.isPending} onClick={voice.listening ? voice.stop : voice.start}>{voice.listening ? <Square className="mr-2 h-4 w-4" /> : <Mic className="mr-2 h-4 w-4" />}{voice.listening ? "Parar gravação" : "Ditar peças"}</Button><Button variant="secondary" disabled={!text.trim() || voice.listening || saving.isPending} onClick={() => { const parsed = parseParts(text); if (parsed.length > 50) return toast.error("Divida a lista em até 50 itens por pedido."); setDraft(parsed); }}>Organizar lista para revisar</Button></div>
-      <p className="text-xs text-muted-foreground">A voz depende do suporte e da permissão do microfone no navegador. Você sempre pode digitar. Confira modelos e quantidades antes de salvar.</p>
-      {voice.listening && <p role="status" className="text-primary">Ouvindo… fale as quantidades e os modelos.</p>}{voice.error && <p role="alert" className="text-destructive">{voice.error}</p>}
+      <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={!voice.supported || saving.isPending} onClick={voice.listening ? voice.stop : voice.start}>{voice.listening ? <Square className="mr-2 h-4 w-4" /> : <Mic className="mr-2 h-4 w-4" />}{voice.listening ? "Parar gravação" : "Ditar peças"}</Button><Button variant="secondary" disabled={!text.trim() || voice.listening || saving.isPending} onClick={() => organize(text)}>Organizar lista para revisar</Button></div>
+      <p className="text-xs text-muted-foreground">Após 2 segundos de pausa, a fala vira uma lista para revisar. Nada é salvo automaticamente. Use Chrome ou Safari com internet e microfone permitido; você sempre pode digitar.</p>
+      {!voice.supported && <p className="text-sm text-muted-foreground">Este navegador não oferece reconhecimento de voz. Abra no Chrome ou Safari atualizado ou digite as peças.</p>}
+      {voice.listening && <div role="status" className="text-primary"><p>Ouvindo… fale as quantidades e os modelos. Pause por 2 segundos para organizar.</p>{voice.preview && <p className="mt-1 break-words text-sm">{voice.preview}</p>}</div>}{voice.error && <p role="alert" className="text-destructive">{voice.error}</p>}
       {draft.length > 0 && <div className="space-y-3"><h4 className="font-medium">Revise os itens — {units.find((u) => u.id === loja)?.shortName}</h4>{draft.map((item, index) => <div key={index} className="grid grid-cols-[64px_minmax(0,1fr)_40px] gap-2"><Input type="number" min={1} max={999} aria-label={`Quantidade do item ${index + 1}`} value={item.quantidade} onChange={(e) => setDraft((prev) => prev.map((i, n) => n === index ? { ...i, quantidade: Number(e.target.value) } : i))} /><Input aria-label={`Peça e modelo do item ${index + 1}`} maxLength={160} value={item.descricao} onChange={(e) => setDraft((prev) => prev.map((i, n) => n === index ? { ...i, descricao: e.target.value } : i))} /><Button variant="ghost" size="icon" aria-label={`Remover item ${index + 1}`} onClick={() => setDraft((prev) => prev.filter((_, n) => n !== index))}><Trash2 className="h-4 w-4" /></Button></div>)}<div className="flex flex-wrap gap-2"><Button variant="outline" disabled={draft.length >= 50} onClick={() => setDraft((prev) => [...prev, { quantidade: 1, descricao: "" }])}><Plus className="mr-2 h-4 w-4" />Adicionar item</Button><Button disabled={saving.isPending || voice.listening || !partsSaveSchema.safeParse({ loja, data_prevista: schedule, itens: draft }).success || schedule < todaySP()} onClick={() => saving.mutate({ data: { loja, data_prevista: schedule, itens: draft } })}>{saving.isPending ? "Salvando…" : "Salvar pedido"}</Button></div></div>}
     </section>
     <section className="space-y-4" aria-label="Histórico de pedidos">
