@@ -26,6 +26,7 @@ import { ServiceOrders, OsAudit } from "@/components/admin/ServiceOrders";
 import { Sales } from "@/components/admin/Sales";
 import { Finance } from "@/components/admin/Finance";
 import { Indicators } from "@/components/admin/Indicators";
+import { PartsRequests } from "@/components/admin/PartsRequests";
 import { units } from "@/lib/units";
 import { Docs } from "@/components/admin/Docs";
 import { ForgotPasswordDialog, MemberPasswordDialog } from "@/components/admin/PasswordDialogs";
@@ -52,7 +53,11 @@ const logo = "/clinica-cell-logo.jpeg";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
-  validateSearch: (search: Record<string, unknown>): { indMonth?: string; indLoja?: string; indService?: string; indStatus?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { indMonth?: string; indLoja?: string; indService?: string; indStatus?: string; partsLoja?: string; partsDays?: string; partsStatus?: string; partsPage?: string } => ({
+    ...(typeof search["partsLoja"] === "string" ? { partsLoja: search["partsLoja"] } : {}),
+    ...(typeof search["partsDays"] === "string" ? { partsDays: search["partsDays"] } : {}),
+    ...(typeof search["partsStatus"] === "string" ? { partsStatus: search["partsStatus"] } : {}),
+    ...(typeof search["partsPage"] === "string" ? { partsPage: search["partsPage"] } : {}),
     ...(typeof search["indMonth"] === "string" ? { indMonth: search["indMonth"] } : {}),
     ...(typeof search["indLoja"] === "string" ? { indLoja: search["indLoja"] } : {}),
     ...(typeof search["indService"] === "string" ? { indService: search["indService"] } : {}),
@@ -141,6 +146,7 @@ function AdminPage() {
               <TabsTrigger value="produtos">Produtos</TabsTrigger>
               <TabsTrigger value="os">Ordens de Serviço</TabsTrigger>
               <TabsTrigger value="vendas">Vendas</TabsTrigger>
+              <TabsTrigger value="pecas">Pedidos de Peças</TabsTrigger>
               {state.role !== "member" && <TabsTrigger value="indicadores">Dashboard</TabsTrigger>}
               {state.role !== "member" && <TabsTrigger value="financeiro">Financeiro</TabsTrigger>}
               {state.role !== "member" && <TabsTrigger value="auditoria">Auditoria</TabsTrigger>}
@@ -148,6 +154,9 @@ function AdminPage() {
             </TabsList>
             <TabsContent value="ajuda">
               <Docs role={state.role} />
+            </TabsContent>
+            <TabsContent value="pecas">
+              <PartsRequests userId={state.userId} isGlobal={state.role === "superadmin" || state.role === "supervisor"} isManager={state.role !== "member"} lojas={Array.from(new Set([...state.lojas, ...(state.loja ? [state.loja] : [])]))} />
             </TabsContent>
             <TabsContent value="produtos">
               <Dashboard role={state.role} userId={state.userId} />

@@ -99,6 +99,46 @@ export type Database = {
           },
         ]
       }
+      part_requests: {
+        Row: {
+          atualizado_por: string | null
+          created_at: string
+          descricao: string
+          id: string
+          loja: string
+          quantidade: number
+          solicitado_por: string
+          solicitado_por_email: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_por?: string | null
+          created_at?: string
+          descricao: string
+          id?: string
+          loja: string
+          quantidade: number
+          solicitado_por?: string
+          solicitado_por_email?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          atualizado_por?: string | null
+          created_at?: string
+          descricao?: string
+          id?: string
+          loja?: string
+          quantidade?: number
+          solicitado_por?: string
+          solicitado_por_email?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           armazenamento: string | null
@@ -404,6 +444,10 @@ export type Database = {
           p_start: string
           p_status?: string
         }
+        Returns: Json
+      }
+      parts_demand: {
+        Args: { p_days?: number; p_loja?: string }
         Returns: Json
       }
       session_totals: { Args: { _session_id: string }; Returns: Json }

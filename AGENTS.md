@@ -14,3 +14,4 @@
 - Staff password resets use authenticated server functions with active role checks; public email recovery uses a dedicated recovery-only page so ordinary sessions cannot bypass password-change requirements.
 - Dashboard aggregates run in the security-invoker manager_dashboard database function, with active-role and per-store checks; return summaries rather than paginating raw records so monthly totals are never capped.
 - New retroactive cash sales and withdrawals receive the cash session date through database triggers, with manager/store checks, so every entry path lands in the correct reporting period; preserve the actual cash opening timestamp separately.
+- Parts requests use authenticated server functions and store-scoped RLS; preserve request history and aggregate demand in a security-invoker function so planning never depends on a capped page of records.

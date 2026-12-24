@@ -20,3 +20,6 @@
 
 - [x] Permitir abertura retroativa e anotações do caixa com lançamentos na data escolhida
 - [x] Verificar permissões, relatórios e fluxo de caixa retroativo
+
+- [x] Pedidos de peças por voz/texto, histórico e exportação por loja
+- [x] Validar políticas por loja, listas, rankings e fluxo no computador/celular
