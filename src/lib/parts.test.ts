@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseParts, partsSaveSchema, partsMessage, preventiveQuantity } from "./parts";
+import { parseParts, partsSaveSchema, partsMessage, preventiveQuantity, partDateSchema, nextPartDay, partDayRange, partsFilterSchema } from "./parts";
 
 describe("pedidos de peças", () => {
   it("separa quantidades ditadas sem dividir os modelos", () => {
@@ -22,5 +22,20 @@ describe("pedidos de peças", () => {
   it("estima 14 dias com arredondamento para cima sem afirmar estoque atual", () => {
     expect(preventiveQuantity(10, 30)).toBe(5);
     expect(preventiveQuantity(0, 90)).toBe(0);
+  });
+  it("permite programar para amanhã sem substituir a data real", () => {
+    expect(nextPartDay("2026-12-31")).toBe("2027-01-01");
+    expect(partsSaveSchema.parse({ loja: "sudoeste", data_prevista: "2026-12-25", created_at: "2026-12-25", itens: [{ quantidade: 1, descricao: "Tela" }] })).not.toHaveProperty("created_at");
+  });
+  it("consulta o dia inteiro em Brasília sem incluir a meia noite seguinte", () => {
+    expect(partDayRange("2026-12-24")).toEqual(["2026-12-24T00:00:00-03:00", "2026-12-25T00:00:00-03:00"]);
+    expect(partsFilterSchema.parse({ date: "2026-12-24" }).dateType).toBe("solicitada");
+  });
+  it("rejeita datas inexistentes e respeita ano bissexto", () => {
+    expect(partDateSchema.safeParse("2026-02-30").success).toBe(false);
+    expect(nextPartDay("2028-02-28")).toBe("2028-02-29");
+  });
+  it("informa a programação na lista do fornecedor", () => {
+    expect(partsMessage("Gama", [{ descricao: "Tela", quantidade: 1, data_prevista: "2026-12-25" }])).toContain("1x Tela — programado para 25/12/2026");
   });
 });

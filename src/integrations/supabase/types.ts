@@ -103,6 +103,7 @@ export type Database = {
         Row: {
           atualizado_por: string | null
           created_at: string
+          data_prevista: string | null
           descricao: string
           id: string
           loja: string
@@ -116,6 +117,7 @@ export type Database = {
         Insert: {
           atualizado_por?: string | null
           created_at?: string
+          data_prevista?: string | null
           descricao: string
           id?: string
           loja: string
@@ -128,6 +130,7 @@ export type Database = {
         Update: {
           atualizado_por?: string | null
           created_at?: string
+          data_prevista?: string | null
           descricao?: string
           id?: string
           loja?: string

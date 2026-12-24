@@ -120,6 +120,13 @@
       "when": 1798135179633,
       "tag": "0016_parts_requests_by_store",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798135527189,
+      "tag": "0017_schedule_parts_requests",
+      "breakpoints": true
     }
   ]
 }

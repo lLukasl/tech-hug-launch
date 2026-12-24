@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { partsFilterSchema, partsSaveSchema, partUpdateSchema } from "./parts";
+import { partsFilterSchema, partsSaveSchema, partUpdateSchema, partDayRange } from "./parts";
 import { z } from "zod";
 
 export const listPartRequests = createServerFn({ method: "POST" })
@@ -8,8 +8,14 @@ export const listPartRequests = createServerFn({ method: "POST" })
   .inputValidator((d) => partsFilterSchema.parse(d))
   .handler(async ({ data, context }) => {
     let query = context.supabase.from("part_requests").select("*", { count: "exact" })
-      .gte("created_at", new Date(Date.now() - data.days * 86400000).toISOString())
       .order("created_at", { ascending: false }).order("id", { ascending: false });
+    if (data.date) {
+      if (data.dateType === "programada") query = query.eq("data_prevista", data.date);
+      else {
+        const [start, end] = partDayRange(data.date);
+        query = query.gte("created_at", start).lt("created_at", end);
+      }
+    } else query = query.gte("created_at", new Date(Date.now() - data.days * 86400000).toISOString());
     if (data.loja) query = query.eq("loja", data.loja);
     if (data.status) query = query.eq("status", data.status);
     const { data: rows, count, error } = await query.range(data.page * 25, data.page * 25 + 24);
@@ -21,7 +27,7 @@ export const savePartRequests = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => partsSaveSchema.parse(d))
   .handler(async ({ data, context }) => {
-    const { data: rows, error } = await context.supabase.from("part_requests").insert(data.itens.map((item) => ({ ...item, loja: data.loja, solicitado_por: context.userId }))).select("id");
+    const { data: rows, error } = await context.supabase.from("part_requests").insert(data.itens.map((item) => ({ ...item, loja: data.loja, ...(data.data_prevista ? { data_prevista: data.data_prevista } : {}), solicitado_por: context.userId }))).select("id");
     if (error) throw new Error("Não foi possível salvar. Confira a loja e suas permissões.");
     return { ok: true, ids: (rows ?? []).map((row) => row.id) };
   });

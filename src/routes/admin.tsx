@@ -53,11 +53,13 @@ const logo = "/clinica-cell-logo.jpeg";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
-  validateSearch: (search: Record<string, unknown>): { indMonth?: string; indLoja?: string; indService?: string; indStatus?: string; partsLoja?: string; partsDays?: string; partsStatus?: string; partsPage?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { indMonth?: string; indLoja?: string; indService?: string; indStatus?: string; partsLoja?: string; partsDays?: string; partsStatus?: string; partsPage?: string; partsDate?: string; partsDateMode?: string } => ({
     ...(typeof search["partsLoja"] === "string" ? { partsLoja: search["partsLoja"] } : {}),
     ...(typeof search["partsDays"] === "string" ? { partsDays: search["partsDays"] } : {}),
     ...(typeof search["partsStatus"] === "string" ? { partsStatus: search["partsStatus"] } : {}),
     ...(typeof search["partsPage"] === "string" ? { partsPage: search["partsPage"] } : {}),
+    ...(typeof search["partsDate"] === "string" ? { partsDate: search["partsDate"] } : {}),
+    ...(typeof search["partsDateMode"] === "string" ? { partsDateMode: search["partsDateMode"] } : {}),
     ...(typeof search["indMonth"] === "string" ? { indMonth: search["indMonth"] } : {}),
     ...(typeof search["indLoja"] === "string" ? { indLoja: search["indLoja"] } : {}),
     ...(typeof search["indService"] === "string" ? { indService: search["indService"] } : {}),

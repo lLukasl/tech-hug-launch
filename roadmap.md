@@ -23,3 +23,6 @@
 
 - [x] Pedidos de peças por voz/texto, histórico e exportação por loja
 - [x] Validar políticas por loja, listas, rankings e fluxo no computador/celular
+
+- [x] Programar pedidos de peças e consultar histórico diário por loja
+- [x] Testar datas, preservação do histórico e filtros diários
